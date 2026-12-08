@@ -1,145 +1,147 @@
-# MediBook, gestion de rendez-vous médicaux
+# MediBook, medical appointment management
 
-MediBook est une application web **Jakarta EE 10** qui gère les rendez-vous d'une clinique :
+MediBook is a **Jakarta EE 10** web application that manages a clinic's appointments:
 
-- les **patients** réservent un créneau auprès d'un médecin et suivent leurs demandes ;
-- les **médecins** définissent leurs disponibilités, confirment les rendez-vous et rédigent les comptes rendus ;
-- l'**administrateur** gère les médecins et les spécialités, et consulte les statistiques.
+- **patients** book a time slot with a doctor and track their requests;
+- **doctors** set their availability, confirm appointments and write consultation reports;
+- the **administrator** manages doctors and specialties, and views statistics.
 
-Ce projet pédagogique couvre les principales briques de Jakarta EE : JSF (avec PrimeFaces), CDI, EJB, JPA, JAX-RS, Bean Validation et les filtres Servlet.
+This educational project covers the main building blocks of Jakarta EE: JSF (with PrimeFaces), CDI, EJB, JPA, JAX-RS, Bean Validation and Servlet filters.
 
 ---
 
-## Sommaire
+## Table of contents
 
-1. [Fonctionnalités](#fonctionnalités)
+1. [Features](#features)
 2. [Technologies](#technologies)
-3. [Démarrage rapide](#démarrage-rapide)
-4. [Comptes de démonstration](#comptes-de-démonstration)
-5. [Structure du projet](#structure-du-projet)
-6. [Documentation détaillée](#documentation-détaillée)
+3. [Quick start](#quick-start)
+4. [Demo accounts](#demo-accounts)
+5. [Project structure](#project-structure)
+6. [Detailed documentation](#detailed-documentation)
 
 ---
 
-## Fonctionnalités
+## Features
 
-| Rôle | Fonctionnalités |
+| Role | Features |
 |---|---|
-| Visiteur | Page d'accueil, inscription d'un compte patient, connexion |
-| Patient | Réservation en 3 étapes (spécialité → médecin → date et créneau), liste de ses rendez-vous, annulation, lecture du compte rendu |
-| Médecin | Planning, confirmation ou refus des demandes, saisie de la consultation (notes et ordonnance), gestion des disponibilités hebdomadaires |
-| Admin | Tableau de bord (statistiques), gestion des médecins, gestion des spécialités |
-| API REST | Spécialités, médecins, créneaux libres et statistiques en JSON |
+| Visitor | Home page, patient account registration, login |
+| Patient | 3-step booking (specialty → doctor → date and time slot), list of their appointments, cancellation, reading the consultation report |
+| Doctor | Schedule, accepting or declining requests, entering the consultation (notes and prescription), managing weekly availability |
+| Admin | Dashboard (statistics), doctor management, specialty management |
+| REST API | Specialties, doctors, free time slots and statistics in JSON |
 
-Règles métier gérées côté serveur :
+Business rules enforced on the server side:
 
-- un rendez-vous dure **30 minutes** et doit se trouver dans une plage de disponibilité du médecin ;
-- un créneau déjà réservé (en attente, confirmé ou terminé) n'est plus proposé ;
-- on ne peut pas réserver dans le passé ni avoir deux rendez-vous à la même heure ;
-- deux plages de disponibilité d'un même médecin ne peuvent pas se chevaucher ;
-- le cycle de vie d'un rendez-vous est contrôlé : `EN_ATTENTE → CONFIRME → TERMINE`, ou `REFUSE` / `ANNULE`.
+- an appointment lasts **30 minutes** and must fall within one of the doctor's availability periods;
+- a slot that is already booked (pending, confirmed or completed) is no longer offered;
+- you cannot book in the past or have two appointments at the same time;
+- two availability periods of the same doctor cannot overlap;
+- the appointment lifecycle is controlled: `EN_ATTENTE → CONFIRME → TERMINE` (pending → confirmed → completed), or `REFUSE` / `ANNULE` (declined / cancelled).
 
 ## Technologies
 
-| Couche | Technologie |
+| Layer | Technology |
 |---|---|
-| Langage | Java 17 |
-| Plateforme | Jakarta EE 10 |
-| Interface | Jakarta Faces (JSF) 4 et PrimeFaces 14 |
-| Logique métier | EJB `@Stateless` / `@Singleton` et CDI |
-| Persistance | JPA 3.1 (EclipseLink, fourni par Payara) |
-| Base de données | H2 embarquée, sans installation (MySQL ou PostgreSQL possibles) |
-| API | JAX-RS et JSON-B |
-| Sécurité | Filtre Servlet et mots de passe hachés en PBKDF2 |
-| Serveur | Payara Micro 6 (ou Payara Server) |
-| Build et tests | Maven, JUnit 5 |
+| Language | Java 17 |
+| Platform | Jakarta EE 10 |
+| User interface | Jakarta Faces (JSF) 4 and PrimeFaces 14 |
+| Business logic | EJB `@Stateless` / `@Singleton` and CDI |
+| Persistence | JPA 3.1 (EclipseLink, provided by Payara) |
+| Database | Embedded H2, no installation needed (MySQL or PostgreSQL also supported) |
+| API | JAX-RS and JSON-B |
+| Security | Servlet filter and passwords hashed with PBKDF2 |
+| Server | Payara Micro 6 (or Payara Server) |
+| Build and tests | Maven, JUnit 5 |
 
-## Démarrage rapide
+## Quick start
 
-**Prérequis :** JDK 17 et Maven 3.8 ou plus récent. IntelliJ IDEA embarque déjà Maven.
+**Prerequisites:** JDK 17 and Maven 3.8 or later. IntelliJ IDEA already ships with Maven.
 
 ```bash
-# 1. Se placer dans le dossier du projet
+# 1. Go to the project folder
 cd medibook
 
-# 2. Compiler, tester, puis lancer l'application sur Payara Micro
+# 2. Compile, test, then run the application on Payara Micro
 mvn clean package payara-micro:start
 ```
 
-Au premier lancement, Maven télécharge les dépendances et Payara Micro, ce qui prend quelques minutes. Attendez ensuite le message `Payara Micro ... ready` dans la console, puis ouvrez :
+On the first run, Maven downloads the dependencies and Payara Micro, which takes a few minutes. Then wait for the `Payara Micro ... ready` message in the console and open:
 
-- l'application : **http://localhost:8080/medibook/**
-- l'API REST : http://localhost:8080/medibook/api/specialites
+- the application: **http://localhost:8080/medibook/**
+- the REST API: http://localhost:8080/medibook/api/specialites
 
-Pour arrêter le serveur, faites `Ctrl + C` dans le terminal.
+To stop the server, press `Ctrl + C` in the terminal.
 
-Pour lancer l'application depuis un IDE, voir [docs/IDE.md](docs/IDE.md). Pour les autres modes de déploiement (Payara Server, MySQL), voir [docs/INSTALLATION.md](docs/INSTALLATION.md).
+To run the application from an IDE, see [docs/IDE.md](docs/IDE.md). For other deployment options (Payara Server, MySQL), see [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
-## Comptes de démonstration
+## Demo accounts
 
-Ces comptes sont créés automatiquement au démarrage par la classe `DonneesDemo` :
+These accounts are created automatically at startup by the `DonneesDemo` class:
 
-| Rôle | Email | Mot de passe |
+| Role | Email | Password |
 |---|---|---|
-| Administrateur | `admin@medibook.com` | `admin123` |
-| Médecin (Médecine générale) | `medecin@medibook.com` | `medecin123` |
-| Médecin (Cardiologie) | `dr.mohamed@medibook.com` | `medecin123` |
-| Médecin (Dermatologie) | `dr.yacf@medibook.com` | `medecin123` |
-| Médecin (Pédiatrie) | `dr.med@medibook.com` | `medecin123` |
+| Administrator | `admin@medibook.com` | `admin123` |
+| Doctor (General medicine) | `medecin@medibook.com` | `medecin123` |
+| Doctor (Cardiology) | `dr.mohamed@medibook.com` | `medecin123` |
+| Doctor (Dermatology) | `dr.yacf@medibook.com` | `medecin123` |
+| Doctor (Pediatrics) | `dr.med@medibook.com` | `medecin123` |
 | Patient | `patient@medibook.com` | `patient123` |
 
-> Avec la configuration par défaut (`drop-and-create`), la base est réinitialisée à chaque redémarrage.
+> With the default configuration (`drop-and-create`), the database is reset on every restart.
 
-## Structure du projet
+## Project structure
 
 ```
 medibook/
-├── pom.xml                         Configuration Maven (dépendances, plugins)
-├── README.md                       Ce fichier
-├── docs/                           Documentation détaillée
+├── pom.xml                         Maven configuration (dependencies, plugins)
+├── README.md                       This file
+├── docs/                           Detailed documentation
 └── src/
     ├── main/
     │   ├── java/com/medibook/
-    │   │   ├── model/              Entités JPA (Utilisateur, Patient, Medecin, RendezVous...)
-    │   │   ├── metier/             Logique pure, sans dépendance (calcul des créneaux)
-    │   │   ├── service/            EJB : règles métier et transactions
-    │   │   ├── securite/           Hachage des mots de passe, session, filtre d'accès
-    │   │   ├── web/                Beans JSF (contrôleurs des pages)
-    │   │   ├── rest/               API REST (ressources JAX-RS + DTO)
-    │   │   └── config/             Données de démonstration
+    │   │   ├── model/              JPA entities (Utilisateur, Patient, Medecin, RendezVous...)
+    │   │   ├── metier/             Pure logic with no dependencies (time slot calculation)
+    │   │   ├── service/            EJBs: business rules and transactions
+    │   │   ├── securite/           Password hashing, session, access filter
+    │   │   ├── web/                JSF beans (page controllers)
+    │   │   ├── rest/               REST API (JAX-RS resources + DTOs)
+    │   │   └── config/             Demo data
     │   ├── resources/META-INF/
-    │   │   └── persistence.xml     Configuration JPA
+    │   │   └── persistence.xml     JPA configuration
     │   └── webapp/
-    │       ├── WEB-INF/            web.xml, beans.xml, faces-config.xml, gabarit
-    │       ├── resources/css/      Feuille de style
-    │       ├── patient/            Pages du patient
-    │       ├── medecin/            Pages du médecin
-    │       ├── admin/              Pages de l'administrateur
-    │       └── *.xhtml             Pages publiques (accueil, connexion, inscription)
-    └── test/java/                  Tests unitaires JUnit 5
+    │       ├── WEB-INF/            web.xml, beans.xml, faces-config.xml, page template
+    │       ├── resources/css/      Stylesheet
+    │       ├── patient/            Patient pages
+    │       ├── medecin/            Doctor pages
+    │       ├── admin/              Administrator pages
+    │       └── *.xhtml             Public pages (home, login, registration)
+    └── test/java/                  JUnit 5 unit tests
 ```
 
-## Documentation détaillée
+## Detailed documentation
 
-| Document | Contenu |
+The detailed documentation is written in French.
+
+| Document | Content |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture en couches, modèle de données, déroulement d'une réservation |
-| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Installation, lancement, Payara Server, MySQL et PostgreSQL, problèmes courants |
-| [docs/IDE.md](docs/IDE.md) | Choix de l'IDE et configuration (IntelliJ IDEA, Eclipse, NetBeans) |
-| [docs/API.md](docs/API.md) | Documentation de l'API REST avec exemples |
-| [docs/GUIDE-UTILISATEUR.md](docs/GUIDE-UTILISATEUR.md) | Utilisation de l'application, rôle par rôle |
-| [docs/TESTS.md](docs/TESTS.md) | Tests unitaires et scénario de test manuel |
-| [docs/requetes-api.http](docs/requetes-api.http) | Requêtes prêtes à lancer dans IntelliJ IDEA |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Layered architecture, data model, booking flow |
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Installation, running, Payara Server, MySQL and PostgreSQL, common issues |
+| [docs/IDE.md](docs/IDE.md) | Choosing and configuring an IDE (IntelliJ IDEA, Eclipse, NetBeans) |
+| [docs/API.md](docs/API.md) | REST API documentation with examples |
+| [docs/GUIDE-UTILISATEUR.md](docs/GUIDE-UTILISATEUR.md) | User guide, role by role |
+| [docs/TESTS.md](docs/TESTS.md) | Unit tests and manual test scenario |
+| [docs/requetes-api.http](docs/requetes-api.http) | Ready-to-run requests for IntelliJ IDEA |
 
-## Pistes d'amélioration
+## Possible improvements
 
-- Remplacer le filtre maison par **Jakarta Security** (`@CustomFormAuthenticationMechanismDefinition`).
-- Envoyer un **email** de confirmation avec Jakarta Mail.
-- Sécuriser l'API REST avec des jetons **JWT** (MicroProfile JWT est inclus dans Payara).
-- Ajouter des **tests d'intégration** avec Arquillian ou Testcontainers.
-- Gérer les migrations de base avec **Flyway**.
-- Empaqueter l'application dans une image **Docker** (`payara/micro`).
+- Replace the custom filter with **Jakarta Security** (`@CustomFormAuthenticationMechanismDefinition`).
+- Send a confirmation **email** with Jakarta Mail.
+- Secure the REST API with **JWT** tokens (MicroProfile JWT is included in Payara).
+- Add **integration tests** with Arquillian or Testcontainers.
+- Manage database migrations with **Flyway**.
+- Package the application as a **Docker** image (`payara/micro`).
 
-## Auteur
+## Author
 
-Projet réalisé par **Mohamed Yassine Ferhat**, sous licence MIT (voir [LICENSE](LICENSE)).
+Project by **Mohamed Yassine Ferhat**, released under the MIT license (see [LICENSE](LICENSE)).
